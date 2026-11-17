@@ -8,6 +8,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddSingleton<ParcelClient.Services.IParcelService,
     ParcelClient.Services.MockParcelService>();
+builder.Services.AddScoped<ParcelClient.Services.AuthState>();
 
 var app = builder.Build();
 

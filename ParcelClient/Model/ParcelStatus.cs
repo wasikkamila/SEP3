@@ -3,6 +3,6 @@
 public enum ParcelStatus
 {
     Registered,
-    InTransit,
-    Delivered
+    Delayed,
+    Dispatched
 }

@@ -27,16 +27,16 @@ build_property.EnableCodeStyleSeverity =
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xBcHAucmF6b3I=
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Counter.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xDb3VudGVyLnJhem9y
+[C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Admin.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xBZG1pbi5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Error.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xFcnJvci5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
-[C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Home.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xIb21lLnJhem9y
+[C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Login.razor]
+build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xMb2dpbi5yYXpvcg==
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/NotFound.razor]
@@ -45,10 +45,6 @@ build_metadata.AdditionalFiles.CssScope =
 
 [C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Parcels.razor]
 build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xQYXJjZWxzLnJhem9y
-build_metadata.AdditionalFiles.CssScope = 
-
-[C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Pages/Weather.razor]
-build_metadata.AdditionalFiles.TargetPath = Q29tcG9uZW50c1xQYWdlc1xXZWF0aGVyLnJhem9y
 build_metadata.AdditionalFiles.CssScope = 
 
 [C:/Users/Dawid/RiderProjects/ParcelClient/ParcelClient/Components/Routes.razor]
