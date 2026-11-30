@@ -17,7 +17,7 @@ service ParcelService {
   rpc UpdateParcel (UpdateParcelRequest) returns (ParcelResponse);
   rpc DeleteParcel (DeleteParcelRequest) returns (ParcelResponse);
   rpc AssignVan (AssignVanRequest) returns (ParcelResponse);
-  rpc UpdateStatus (UpdateParcelRequest) returns (ParcelResponse);
+  rpc UpdateStatus (UpdateStatusRequest) returns (ParcelResponse);
   rpc GetAllParcels (GetAllParcelsRequest) returns (GetAllParcelsResponse);
   rpc GetStatusCounts (GetStatusCountsRequest) returns (GetStatusCountsResponse);
 }
