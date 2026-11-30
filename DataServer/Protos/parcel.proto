@@ -17,6 +17,9 @@ service ParcelService {
   rpc UpdateParcel (UpdateParcelRequest) returns (ParcelResponse);
   rpc DeleteParcel (DeleteParcelRequest) returns (ParcelResponse);
   rpc AssignVan (AssignVanRequest) returns (ParcelResponse);
+  rpc UpdateStatus (UpdateParcelRequest) returns (ParcelResponse);
+  rpc GetAllParcels (GetAllParcelsRequest) returns (GetAllParcelsResponse);
+  rpc GetStatusCounts (GetStatusCountsRequest) returns (GetStatusCountsResponse);
 }
 
 
@@ -61,6 +64,34 @@ message AssignVanRequest
   int32 parcel_id = 1;
   optional int32 van_id = 2;
 }
+
+message UpdateStatusRequest
+{
+  int32 parcel_id = 1;
+  ParcelStatusType status = 2;
+}
+
+message GetAllParcelsRequest {}
+
+message GetAllParcelsResponse
+{
+  repeated ParcelData parcels = 1;
+}
+
+message GetStatusCountsRequest {}
+
+message GetStatusCountsResponse 
+{
+  repeated StatusCountData counts = 1;
+}
+
+message StatusCountData
+{
+  ParcelStatusType status = 1;
+  int32 count = 2;
+}
+
+
 
 // Result of a parcel operation
 message ParcelResponse {
