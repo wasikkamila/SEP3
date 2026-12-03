@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DataServer.Repositories;
 
-public class EmployeeEfcRepository
+public class EmployeeEfcRepository : IEmployeeRepository
 {
     private readonly AppDbContext db;
     

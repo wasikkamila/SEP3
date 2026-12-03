@@ -44,6 +44,33 @@ public class EmployeeServiceImpl : EmployeeService.EmployeeServiceBase
         };
     }
 
+    public override async Task<VerifyLoginResponse> VerifyLogin(
+        VerifyLoginRequest request, ServerCallContext context)
+    {
+        if (string.IsNullOrWhiteSpace(request.Username) ||
+            string.IsNullOrEmpty(request.Password))
+        {
+            return new VerifyLoginResponse { Authenticated = false };
+        }
+
+        Employee? employee =
+            await repository.GetByUsernameAsync(request.Username.Trim());
+
+        if (employee == null ||
+            !BCrypt.Net.BCrypt.Verify(request.Password, employee.PasswordHash))
+        {
+            return new VerifyLoginResponse { Authenticated = false };
+        }
+
+        return new VerifyLoginResponse
+        {
+            Authenticated = true,
+            EmployeeId = employee.Id,
+            Username = employee.Username,
+            Role = ToGrpcRole(employee.Role)
+        };
+    }
+    
     private static DataServer.Grpc.Role ToGrpcRole(DataServer.Entities.Role role) => role switch
     {
         DataServer.Entities.Role.WarehouseWorker => DataServer.Grpc.Role.WarehouseWorker,
