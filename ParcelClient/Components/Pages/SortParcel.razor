@@ -97,7 +97,11 @@
     </div>
 }
 
+<VanCountList @ref="vanCountList" />
+
 @code {
+    private VanCountList? vanCountList;
+
     private int parcelId;
     private int selectedVanId;
 
@@ -211,6 +215,12 @@
 
             suggestedVan = null;
             selectedVanId = 0;
+
+            // Van counts changed, so reload the list
+            if (vanCountList != null)
+            {
+                await vanCountList.RefreshAsync();
+            }
         }
         catch (Exception ex)
         {

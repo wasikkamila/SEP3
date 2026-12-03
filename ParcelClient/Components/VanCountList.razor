@@ -1,0 +1,87 @@
+@using ParcelClient.Services
+@inject HttpVanService VanService
+
+@* SEP3-43 (UC9): shows how many parcels are assigned to each van *@
+
+<div class="card mt-4">
+    <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Parcels per Van</h5>
+
+            <button class="btn btn-outline-secondary btn-sm"
+                    @onclick="RefreshAsync"
+                    disabled="@isLoading">
+                Refresh
+            </button>
+        </div>
+
+        @if (isLoading)
+        {
+            <p>Loading van counts...</p>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger mb-0">@errorMessage</div>
+        }
+        else if (counts.Count == 0)
+        {
+            <p class="mb-0">No vans found.</p>
+        }
+        else
+        {
+            <table class="table table-sm mb-0">
+                <thead>
+                <tr>
+                    <th>Van ID</th>
+                    <th>Parcels assigned</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var count in counts)
+                {
+                    <tr>
+                        <td>@count.VanId</td>
+                        <td>@count.ParcelCount</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+@code {
+    private List<VanParcelCountResponse> counts = new();
+    private string errorMessage = "";
+    private bool isLoading;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+    }
+
+    // Public so the parent page can reload the list after assigning a van
+    public async Task RefreshAsync()
+    {
+        errorMessage = "";
+        isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            counts = (await VanService.GetCountAsync())
+                .OrderBy(c => c.VanId)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            counts = new();
+            errorMessage = $"Unable to load van counts: {ex.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+}
