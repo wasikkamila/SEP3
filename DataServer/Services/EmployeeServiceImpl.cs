@@ -44,10 +44,10 @@ public class EmployeeServiceImpl : EmployeeService.EmployeeServiceBase
         };
     }
 
-    private static RoleType ToGrpcRole(Role role) => role switch
+    private static DataServer.Grpc.Role ToGrpcRole(DataServer.Entities.Role role) => role switch
     {
-        Role.WarehouseWorker => RoleType.WarehouseWorker,
-        Role.DispatchManager => RoleType.DispatchManager,
+        DataServer.Entities.Role.WarehouseWorker => DataServer.Grpc.Role.WarehouseWorker,
+        DataServer.Entities.Role.DispatchManager => DataServer.Grpc.Role.DispatchManager,
         _ => throw new ArgumentOutOfRangeException(nameof(role))
     };
 }
