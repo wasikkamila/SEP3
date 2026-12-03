@@ -1,8 +1,6 @@
 ﻿@page "/parcels"
-@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Worker")]
 @inject ParcelClient.Services.IParcelService Service
-@inject ParcelClient.Services.AuthState Auth
-@inject NavigationManager Nav
 @using ParcelClient.Model
 
 <div style="max-width: 500px;">
@@ -69,16 +67,12 @@
     }
 </div>
 
-
-<hr />
-
 @code {
     private Parcel newParcel = new();
     private string? saveMessage;
     private string searchId = "";
     private Parcel? found;
     private bool searched;
-    private List<Parcel> allParcels = new();
 
     private async Task SaveAsync()
     {
@@ -86,21 +80,10 @@
         saveMessage = $"Saved parcel with id {saved.Id}";
         newParcel = new();
     }
-    
 
     private async Task FindAsync()
     {
         found = await Service.FindByIdAsync(searchId.Trim());
         searched = true;
-    }
-    
-    protected override async Task OnInitializedAsync()
-    {
-        if (Auth.Role != UserRole.Worker)
-        {
-            Nav.NavigateTo("/");
-            return;
-        }
-        allParcels = await Service.GetAllAsync();
     }
 }

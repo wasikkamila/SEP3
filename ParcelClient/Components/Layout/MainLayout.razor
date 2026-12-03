@@ -1,19 +1,20 @@
 ﻿@inherits LayoutComponentBase
-@inject ParcelClient.Services.AuthState Auth
+@inject CustomAuthProvider AuthProvider
 @inject NavigationManager Nav
 
 <div class="page">
     <div class="sidebar">
-        <NavMenu />
+        <NavMenu/>
     </div>
 
     <main>
         <div class="top-row px-4">
-            @if (Auth.IsLoggedIn)
-            {
-                <span class="me-3">@Auth.Username</span>
-                <button @onclick="Logout">Logout</button>
-            }
+            <AuthorizeView>
+                <Authorized>
+                    <span class="me-3">@context.User.Identity?.Name</span>
+                    <button class="btn btn-link" @onclick="Logout">Logout</button>
+                </Authorized>
+            </AuthorizeView>
         </div>
 
         <article class="content px-4">
@@ -22,15 +23,16 @@
     </main>
 </div>
 
-@code {
-    private void Logout()
-    {
-        Auth.Logout();
-        Nav.NavigateTo("/");
-    }
-}
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private void Logout()
+    {
+        AuthProvider.SignOut();
+        Nav.NavigateTo("/login");
+    }
+}

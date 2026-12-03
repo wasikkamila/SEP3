@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ParcelClient")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+81604e789b6fa928d65101ceb6d4d3c84ca8b07a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fcbeb6830c2b589444f83be451cce890342e4b61")]
 [assembly: System.Reflection.AssemblyProductAttribute("ParcelClient")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ParcelClient")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
