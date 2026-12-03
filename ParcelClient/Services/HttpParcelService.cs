@@ -55,6 +55,75 @@ public class HttpParcelService
         return await response.Content
             .ReadFromJsonAsync<ParcelResponse>();
     }
+
+    // Update an existing parcel
+    public async Task<ParcelResponse> UpdateAsync(
+        int parcelId, UpdateParcelRequest parcel)
+    {
+        HttpResponseMessage response =
+            await httpClient.PutAsJsonAsync(
+                $"parcels/{parcelId}", parcel);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content
+                .ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"Parcel update failed: {error}");
+        }
+
+        return await response.Content
+            .ReadFromJsonAsync<ParcelResponse>()
+            ?? throw new Exception(
+                "Empty response from server");
+    }
+
+    // Delete an existing parcel
+    public async Task DeleteAsync(int parcelId)
+    {
+        HttpResponseMessage response =
+            await httpClient.DeleteAsync(
+                $"parcels/{parcelId}");
+
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content
+                .ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"Parcel deletion failed: {error}");
+        }
+    }
+
+    // Assign a parcel to a selected van
+    public async Task<ParcelResponse> AssignVanAsync(
+        int parcelId, int vanId)
+    {
+        if (parcelId <= 0 || vanId <= 0)
+        {
+            throw new ArgumentException(
+                "Invalid parcel or van ID.");
+        }
+
+        ParcelResponse? parcel =
+            await GetByIdAsync(parcelId);
+
+        if (parcel == null)
+        {
+            throw new Exception("Parcel not found.");
+        }
+
+        var request = new UpdateParcelRequest
+        {
+            Volume = parcel.Volume,
+            Weight = parcel.Weight,
+            Destination = parcel.Destination,
+            VanId = vanId
+        };
+
+        return await UpdateAsync(parcelId, request);
+    }
 }
 
 // Information needed to register a parcel
@@ -68,7 +137,7 @@ public class CreateParcelRequest
 
     public int RegisteredByUserId { get; set; }
 
-    public string? PreferredVanId { get; set; }
+    public int? PreferredVanId { get; set; }
 }
 
 // Information received from the server
@@ -84,9 +153,21 @@ public class ParcelResponse
 
     public string Status { get; set; } = "";
 
-    public string TimeRegistered { get; set; } = "";
+    public string? TimeRegistered { get; set; }
 
-    public string? VanId { get; set; }
+    public int? VanId { get; set; }
 
     public int RegisteredByUserId { get; set; }
+}
+
+// Information needed to update a parcel
+public class UpdateParcelRequest
+{
+    public double Volume { get; set; }
+
+    public double Weight { get; set; }
+
+    public string Destination { get; set; } = "";
+
+    public int VanId { get; set; }
 }
