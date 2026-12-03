@@ -56,6 +56,46 @@ public class HttpParcelService
             .ReadFromJsonAsync<ParcelResponse>();
     }
 
+    // Update an existing parcel
+    public async Task<ParcelResponse> UpdateAsync(
+        int parcelId, UpdateParcelRequest parcel)
+    {
+        HttpResponseMessage response =
+            await httpClient.PutAsJsonAsync(
+                $"parcels/{parcelId}", parcel);
+
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content
+                .ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"Parcel update failed: {error}");
+        }
+
+        return await response.Content
+            .ReadFromJsonAsync<ParcelResponse>()
+            ?? throw new Exception(
+                "Empty response from server");
+    }
+
+    // Delete an existing parcel
+    public async Task DeleteAsync(int parcelId)
+    {
+        HttpResponseMessage response =
+            await httpClient.DeleteAsync(
+                $"parcels/{parcelId}");
+
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content
+                .ReadAsStringAsync();
+
+            throw new HttpRequestException(
+                $"Parcel deletion failed: {error}");
+        }
+    }
+
     // Assign a parcel to a selected van
     public async Task<ParcelResponse> AssignVanAsync(
         int parcelId, int vanId)
@@ -74,7 +114,7 @@ public class HttpParcelService
             throw new Exception("Parcel not found.");
         }
 
-        var request = new
+        var request = new UpdateParcelRequest
         {
             Volume = parcel.Volume,
             Weight = parcel.Weight,
@@ -82,23 +122,7 @@ public class HttpParcelService
             VanId = vanId
         };
 
-        HttpResponseMessage response =
-            await httpClient.PutAsJsonAsync(
-                $"parcels/{parcelId}", request);
-
-        if (!response.IsSuccessStatusCode)
-        {
-            string error = await response.Content
-                .ReadAsStringAsync();
-
-            throw new HttpRequestException(
-                $"Van assignment failed: {error}");
-        }
-
-        return await response.Content
-            .ReadFromJsonAsync<ParcelResponse>()
-            ?? throw new Exception(
-                "Empty response from server");
+        return await UpdateAsync(parcelId, request);
     }
 }
 
@@ -134,4 +158,16 @@ public class ParcelResponse
     public int? VanId { get; set; }
 
     public int RegisteredByUserId { get; set; }
+}
+
+// Information needed to update a parcel
+public class UpdateParcelRequest
+{
+    public double Volume { get; set; }
+
+    public double Weight { get; set; }
+
+    public string Destination { get; set; } = "";
+
+    public int VanId { get; set; }
 }
