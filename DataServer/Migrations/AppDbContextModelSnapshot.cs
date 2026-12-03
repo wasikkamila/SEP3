@@ -68,6 +68,9 @@ namespace DataServer.Migrations
                     b.Property<DateTime>("RegisteredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("RegisteredByUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -83,6 +86,8 @@ namespace DataServer.Migrations
                         .HasColumnType("double precision");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("RegisteredByUserId");
 
                     b.HasIndex("VanId");
 
@@ -112,10 +117,18 @@ namespace DataServer.Migrations
 
             modelBuilder.Entity("DataServer.Entities.Parcel", b =>
                 {
+                    b.HasOne("DataServer.Entities.Employee", "RegisteredByUser")
+                        .WithMany()
+                        .HasForeignKey("RegisteredByUserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("DataServer.Entities.Van", "Van")
                         .WithMany("Parcels")
                         .HasForeignKey("VanId")
                         .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("RegisteredByUser");
 
                     b.Navigation("Van");
                 });
