@@ -95,6 +95,35 @@ public class HttpParcelService
                 $"Parcel deletion failed: {error}");
         }
     }
+
+    // Assign a parcel to a selected van
+    public async Task<ParcelResponse> AssignVanAsync(
+        int parcelId, int vanId)
+    {
+        if (parcelId <= 0 || vanId <= 0)
+        {
+            throw new ArgumentException(
+                "Invalid parcel or van ID.");
+        }
+
+        ParcelResponse? parcel =
+            await GetByIdAsync(parcelId);
+
+        if (parcel == null)
+        {
+            throw new Exception("Parcel not found.");
+        }
+
+        var request = new UpdateParcelRequest
+        {
+            Volume = parcel.Volume,
+            Weight = parcel.Weight,
+            Destination = parcel.Destination,
+            VanId = vanId
+        };
+
+        return await UpdateAsync(parcelId, request);
+    }
 }
 
 // Information needed to register a parcel
