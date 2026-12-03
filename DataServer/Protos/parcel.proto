@@ -17,6 +17,9 @@ service ParcelService {
   rpc GetLatestParcel (GetLatestParcelRequest) returns (ParcelResponse);
   rpc DeleteParcel (DeleteParcelRequest) returns (DeleteParcelResponse);
   rpc UpdateParcel (UpdateParcelRequest) returns (ParcelResponse);
+  rpc UpdateStatus (UpdateStatusRequest) returns (ParcelResponse);
+  rpc GetAllParcels (GetAllParcelsRequest) returns (GetAllParcelsResponse);
+  rpc GetStatusCounts (GetStatusCountsRequest) returns (GetStatusCountsResponse);
 }
 
 enum ParcelStatusType {
@@ -76,4 +79,26 @@ message UpdateParcelRequest {
   double weight = 3;
   string destination = 4;
   int32 van_id = 5;
+}
+
+message UpdateStatusRequest {
+  int32 parcel_id = 1;
+  ParcelStatusType status = 2;
+}
+
+message GetAllParcelsRequest {}
+
+message GetAllParcelsResponse {
+  repeated ParcelData parcels = 1;
+}
+
+message GetStatusCountsRequest {}
+
+message GetStatusCountsResponse {
+  repeated StatusCountData counts = 1;
+}
+
+message StatusCountData {
+  ParcelStatusType status = 1;
+  int32 count = 2;
 }

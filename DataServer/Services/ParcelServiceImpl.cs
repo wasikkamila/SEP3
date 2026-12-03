@@ -38,8 +38,8 @@ public class ParcelServiceImpl : ParcelService.ParcelServiceBase
             Destination = request.Destination,
             Status = ParcelStatus.Registered,
             RegisteredAt = DateTime.UtcNow,
-            RegisteredByUserId = request.RegisteredByUserId
-            // van stays empty because it isn't in a van yet
+            RegisteredByUserId = request.RegisteredByUserId,
+            VanId = request.VanId > 0 ? request.VanId : null,
         };
 
         try
@@ -136,7 +136,7 @@ public class ParcelServiceImpl : ParcelService.ParcelServiceBase
             parcel.Volume = request.Volume;
             parcel.Weight = request.Weight;
             parcel.Destination = request.Destination;
-            parcel.Status = (ParcelStatus)request.Status;
+            parcel.VanId = request.VanId > 0 ? request.VanId : null;
 
             await repository.UpdateAsync(parcel);
 
@@ -165,17 +165,55 @@ public class ParcelServiceImpl : ParcelService.ParcelServiceBase
         }
     }
 
-    public override async Task<ParcelResponse> DeleteParcel(
+    public override async Task<DeleteParcelResponse> DeleteParcel(
         DeleteParcelRequest request, ServerCallContext context)
     {
         try
         {
             await repository.DeleteAsync(request.ParcelId);
 
-            return new ParcelResponse
+            return new DeleteParcelResponse
             {
                 Success = true,
                 Message = "Parcel deleted successfully"
+            };
+        }
+        catch (InvalidOperationException)
+        {
+            return new DeleteParcelResponse
+            {
+                Success = false,
+                Message = $"Parcel {request.ParcelId} not found"
+            };
+        }
+    }
+    
+
+    
+        public override async Task<ParcelResponse> UpdateStatus(
+        UpdateStatusRequest request, ServerCallContext context)
+    {
+        ParcelStatus status = (ParcelStatus)request.Status;
+
+        if (!System.Enum.IsDefined(status))
+        {
+            return new ParcelResponse
+            {
+                Success = false,
+                Message = $"Unknown status {request.Status}"
+            };
+        }
+
+        try
+        {
+            Parcel parcel =
+                await repository.UpdateStatusAsync(request.ParcelId, status);
+
+            return new ParcelResponse
+            {
+                Success = true,
+                Message = $"Parcel {parcel.Id} is now {parcel.Status}",
+                Parcel = ToParcelData(parcel)
             };
         }
         catch (InvalidOperationException)
@@ -186,45 +224,39 @@ public class ParcelServiceImpl : ParcelService.ParcelServiceBase
                 Message = $"Parcel {request.ParcelId} not found"
             };
         }
-    }
-
-    public override async Task<ParcelResponse> AssignVan(AssignVanRequest request, ServerCallContext context)
-    {
-        //if van id isn't set, remove the parcel from its van
-        int? vanId = request.HasVanId ? request.VanId : null;
-
-        try
-        {
-            Parcel parcel =
-                await repository.AssignVanAsync(request.ParcelId, vanId);
-
-            return new ParcelResponse
-            {
-                Success = true,
-                Message = vanId.HasValue
-                    ? $"Parcel {parcel.Id} assigned to van {vanId}"
-                    : $"Parcel {parcel.Id} removed from its van",
-                Parcel = ToParcelData(parcel)
-            };
-        }
-        catch (InvalidOperationException e)
-        {
-            return new ParcelResponse
-            {
-                Success = false,
-                Message = e.Message
-            };
-        }
         catch (DbUpdateException)
         {
             return new ParcelResponse
             {
                 Success = false,
-                Message = "Van could not be assigned"
+                Message = "Status could not be updated"
             };
         }
     }
 
+    public override async Task<GetAllParcelsResponse> GetAllParcels(
+        GetAllParcelsRequest request, ServerCallContext context)
+    {
+        List<Parcel> parcels = await repository.GetAllAsync();
+        GetAllParcelsResponse response = new GetAllParcelsResponse();
+        response.Parcels.AddRange(parcels.Select(ToParcelData));
+        return response;
+    }
+
+    public override async Task<GetStatusCountsResponse> GetStatusCounts(
+        GetStatusCountsRequest request, ServerCallContext context)
+    {
+        Dictionary<ParcelStatus, int> counts = await repository.CountByStatusAsync();
+
+        GetStatusCountsResponse response = new GetStatusCountsResponse();
+        response.Counts.AddRange(counts.Select(c => new StatusCountData
+        {
+            Status = (ParcelStatusType)c.Key,
+            Count = c.Value
+        }));
+        return response;
+    }
+    
     private static ParcelData ToParcelData(Parcel parcel)
     {
         var data = new ParcelData
