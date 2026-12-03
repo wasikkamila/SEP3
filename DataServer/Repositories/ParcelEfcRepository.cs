@@ -84,4 +84,39 @@ public class ParcelEfcRepository : IParcelRepository
         await db.SaveChangesAsync();
         return parcel;
     }
+
+    public async Task<Parcel> UpdateStatusAsync(int id, ParcelStatus status)
+    {
+        Parcel parcel = await GetSingleAsync(id);
+        parcel.Status = status;
+        await db.SaveChangesAsync();
+        return parcel;
+    }
+
+    //recent parcels at the top in the dashboard
+    public async Task<List<Parcel>> GetAllAsync()
+    {
+        return await db.Parcels
+            .AsNoTracking()
+            .OrderByDescending(p => p.RegisteredAt)
+            .ThenByDescending(p => p.Id)
+            .ToListAsync();
+    }
+
+    public async Task<Dictionary<ParcelStatus, int>> CountByStatusAsync()
+    {
+        //query SELECT Status, COUNT(*) FROM Parcel GROUP BY Status
+        Dictionary<ParcelStatus, int> counts = await db.Parcels
+            .GroupBy(p => p.Status)
+            .Select(g => new {Status = g.Key, Count = g.Count()})
+            .ToDictionaryAsync(x => x.Status, x => x.Count);
+
+        //statuses without parcels, don't appear in GROUP BY, so adding them with 0 to GROUP BY
+        foreach (ParcelStatus status in Enum.GetValues<ParcelStatus>())
+        {
+            counts.TryAdd(status, 0);
+        }
+
+        return counts;
+    }
 }
