@@ -82,4 +82,35 @@ public class ParcelGrpcClient {
     return stub.withDeadlineAfter(5,TimeUnit.SECONDS)
         .deleteParcel(request);
   }
+
+  public ParcelResponse updateStatus(int parcelId,ParcelStatusType statusType)
+  {
+    UpdateStatusRequest updateStatusRequest=
+        UpdateStatusRequest.newBuilder().setParcelId(parcelId).
+            setStatus(statusType).build();
+
+    return stub.withDeadlineAfter(5,TimeUnit.SECONDS).
+        updateStatus(updateStatusRequest);
+
+
+  }
+
+  public GetAllParcelsResponse getAllParcels() {
+
+    GetAllParcelsRequest request =
+        GetAllParcelsRequest.newBuilder().build();
+
+    return stub.withDeadlineAfter(5, TimeUnit.SECONDS)
+        .getAllParcels(request);
+  }
+
+  public GetStatusCountsResponse getStatusCounts() {
+
+    GetStatusCountsRequest request =
+        GetStatusCountsRequest.newBuilder().build();
+
+    return stub.withDeadlineAfter(5, TimeUnit.SECONDS)
+        .getStatusCounts(request);
+  }
+
 }
