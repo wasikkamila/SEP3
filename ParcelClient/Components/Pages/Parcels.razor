@@ -1,40 +1,34 @@
 ﻿@page "/parcels"
 @attribute [Authorize(Roles = "Worker")]
-@inject ParcelClient.Services.IParcelService Service
-@using ParcelClient.Model
+@using ParcelClient.Services
+@inject HttpParcelService ParcelService
 
 <div style="max-width: 500px;">
     <h3 class="mb-3">New parcel</h3>
 
-    <EditForm Model="newParcel" OnValidSubmit="SaveAsync" FormName="newParcel">
-        <div class="row mb-3">
-            <div class="col">
-                <label class="form-label">Length (cm)</label>
-                <InputNumber class="form-control" @bind-Value="newParcel.Length" />
-            </div>
-            <div class="col">
-                <label class="form-label">Width (cm)</label>
-                <InputNumber class="form-control" @bind-Value="newParcel.Width" />
-            </div>
-            <div class="col">
-                <label class="form-label">Height (cm)</label>
-                <InputNumber class="form-control" @bind-Value="newParcel.Height" />
-            </div>
+    <EditForm Model="form" OnValidSubmit="SaveAsync" FormName="newParcel">
+        <div class="mb-3">
+            <label class="form-label">Volume (m³)</label>
+            <InputNumber class="form-control" @bind-Value="form.Volume" step="0.001" />
         </div>
         <div class="mb-3">
             <label class="form-label">Weight (kg)</label>
-            <InputNumber class="form-control" @bind-Value="newParcel.Weight" />
+            <InputNumber class="form-control" @bind-Value="form.Weight" />
         </div>
         <div class="mb-3">
             <label class="form-label">Destination</label>
-            <InputText class="form-control" @bind-Value="newParcel.Destination" />
+            <InputText class="form-control" @bind-Value="form.Destination" />
         </div>
-        <button type="submit" class="btn btn-primary">Save</button>
+        <div class="mb-3">
+            <label class="form-label">Registered by (employee ID)</label>
+            <InputNumber class="form-control" @bind-Value="form.RegisteredByUserId" />
+        </div>
+        <button type="submit" class="btn btn-primary" disabled="@isSaving">Save</button>
     </EditForm>
 
     @if (saveMessage != null)
     {
-        <div class="alert alert-success mt-3">@saveMessage</div>
+        <div class="alert @(saveOk ? "alert-success" : "alert-danger") mt-3">@saveMessage</div>
     }
 
     <hr class="my-4" />
@@ -45,7 +39,11 @@
         <button class="btn btn-secondary" @onclick="FindAsync">Search</button>
     </div>
 
-    @if (searched)
+    @if (searchError != null)
+    {
+        <div class="alert alert-danger">@searchError</div>
+    }
+    else if (searched)
     {
         @if (found == null)
         {
@@ -55,12 +53,13 @@
         {
             <table class="table table-sm">
                 <tbody>
-                    <tr><th>Id</th><td>@found.Id</td></tr>
-                    <tr><th>Size</th><td>@found.Length x @found.Width x @found.Height cm</td></tr>
+                    <tr><th>Id</th><td>@found.ParcelId</td></tr>
+                    <tr><th>Volume</th><td>@found.Volume m³</td></tr>
                     <tr><th>Weight</th><td>@found.Weight kg</td></tr>
                     <tr><th>Destination</th><td>@found.Destination</td></tr>
                     <tr><th>Status</th><td>@found.Status</td></tr>
-                    <tr><th>Registered</th><td>@found.RegisteredAt</td></tr>
+                    <tr><th>Van</th><td>@(found.VanId?.ToString() ?? "-")</td></tr>
+                    <tr><th>Registered</th><td>@found.TimeRegistered</td></tr>
                 </tbody>
             </table>
         }
@@ -68,22 +67,85 @@
 </div>
 
 @code {
-    private Parcel newParcel = new();
+    // Form fields. The parcel is entered with a single volume value (m³).
+    private class ParcelForm
+    {
+        public double Volume { get; set; }
+        public double Weight { get; set; }
+        public string Destination { get; set; } = "";
+        public int RegisteredByUserId { get; set; }
+    }
+
+    private ParcelForm form = new();
+    private bool isSaving;
     private string? saveMessage;
+    private bool saveOk;
+
     private string searchId = "";
-    private Parcel? found;
+    private ParcelResponse? found;
     private bool searched;
+    private string? searchError;
 
     private async Task SaveAsync()
     {
-        var saved = await Service.SaveAsync(newParcel);
-        saveMessage = $"Saved parcel with id {saved.Id}";
-        newParcel = new();
+        saveMessage = null;
+
+        if (form.Volume <= 0 ||
+            form.Weight <= 0 || string.IsNullOrWhiteSpace(form.Destination) ||
+            form.RegisteredByUserId <= 0)
+        {
+            saveOk = false;
+            saveMessage = "Please fill in all fields with values above 0.";
+            return;
+        }
+
+        isSaving = true;
+        try
+        {
+            var request = new CreateParcelRequest
+            {
+                Volume = form.Volume,
+                Weight = form.Weight,
+                Destination = form.Destination.Trim(),
+                RegisteredByUserId = form.RegisteredByUserId
+            };
+
+            var saved = await ParcelService.CreateAsync(request);
+            saveOk = true;
+            saveMessage = $"Saved parcel with id {saved.ParcelId} (van {saved.VanId?.ToString() ?? "-"})";
+            form = new();
+        }
+        catch (Exception ex)
+        {
+            saveOk = false;
+            saveMessage = $"Save failed: {ex.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
     }
 
     private async Task FindAsync()
     {
-        found = await Service.FindByIdAsync(searchId.Trim());
-        searched = true;
+        searched = false;
+        searchError = null;
+        found = null;
+
+        if (!int.TryParse(searchId.Trim(), out var id) || id <= 0)
+        {
+            searchError = "Parcel id must be a positive number.";
+            return;
+        }
+
+        try
+        {
+            found = await ParcelService.GetByIdAsync(id);
+            searched = true;
+        }
+        catch (Exception ex)
+        {
+            searchError = $"Search failed: {ex.Message}";
+        }
     }
 }

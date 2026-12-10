@@ -7,7 +7,7 @@ namespace ParcelClient.Services;
 /// <summary>
 /// Logs in by calling the backend over HTTP.
 /// Assumed contract (change the path/DTOs here if the server differs):
-///   POST api/auth/login   { "username": "...", "password": "..." }
+///   POST auth/login   { "username": "...", "password": "..." }
 ///   200 -> { "username": "...", "role": "WarehouseWorker" | "DispatchManager" }
 ///   401 -> wrong username or password
 /// </summary>
@@ -25,7 +25,7 @@ public class HttpAuthService : IAuthService
 
     public async Task<LoginResult?> LoginAsync(string username, string password)
     {
-        var response = await _http.PostAsJsonAsync("api/auth/login",
+        var response = await _http.PostAsJsonAsync("auth/login",
             new LoginRequest((username ?? "").Trim(), password));
 
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
@@ -43,7 +43,7 @@ public class HttpAuthService : IAuthService
     // Server role names -> client roles.
     private static UserRole MapRole(string role) => role switch
     {
-        "DispatchManager" or "Admin" => UserRole.Admin,
+        "DISPATCH_MANAGER" or "DispatchManager" or "Admin" => UserRole.Admin,
         _ => UserRole.Worker // WarehouseWorker or anything unknown gets the lowest access
     };
 }

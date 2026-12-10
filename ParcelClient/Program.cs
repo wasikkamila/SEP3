@@ -9,18 +9,26 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-builder.Services.AddSingleton<IParcelService, MockParcelService>();
+builder.Services.AddHttpClient<HttpParcelService>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["ParcelApi:BaseUrl"]
+        ?? "http://localhost:8080/");
+});
+
 
 // ---- Authentication / authorization (SEP3-23, SEP3-24) ----
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<CustomAuthProvider>();
-builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<CustomAuthProvider>());
+builder.Services.AddScoped<AuthenticationStateProvider>(
+    sp => sp.GetRequiredService<CustomAuthProvider>());
 
 // Login is checked by the router (AuthorizeRouteView), not by cookie middleware.
-builder.Services.Configure<RouteOptions>(o => o.SuppressCheckForUnhandledSecurityMetadata = true);
+builder.Services.Configure<RouteOptions>(
+    o => o.SuppressCheckForUnhandledSecurityMetadata = true);
 
-// appsettings.json: "Auth": { "UseMockUsers": true, "BaseUrl": "http://localhost:8080/" }
+// appsettings.json: "Auth": { "UseMockUsers": true, "BaseUrl": "http://10.154.212.82:8080/" }
 if (builder.Configuration.GetValue("Auth:UseMockUsers", true))
 {
     builder.Services.AddScoped<IAuthService, MockAuthService>();
@@ -29,8 +37,9 @@ else
 {
     builder.Services.AddHttpClient<IAuthService, HttpAuthService>(client =>
     {
-        client.BaseAddress = new Uri(builder.Configuration["Auth:BaseUrl"]
-                                     ?? throw new InvalidOperationException("Auth:BaseUrl is not set."));
+        client.BaseAddress = new Uri(
+            builder.Configuration["Auth:BaseUrl"]
+            ?? throw new InvalidOperationException("Auth:BaseUrl is not set."));
     });
 }
 // ------------------------------------------------------------
@@ -41,11 +50,13 @@ var app = builder.Build();
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    // The default HSTS value is 30 days.
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
+app.UseStatusCodePagesWithReExecute(
+    "/not-found", createScopeForStatusCodePages: true);
+
 app.UseHttpsRedirection();
 
 app.UseAntiforgery();

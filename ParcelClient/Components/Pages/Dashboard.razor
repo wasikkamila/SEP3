@@ -1,0 +1,153 @@
+﻿@page "/dashboard"
+@attribute [Authorize(Roles = "Admin")]
+@using ParcelClient.Services
+@inject HttpParcelService ParcelService
+@rendermode InteractiveServer
+
+@* SEP3-64 / UC6: the dispatch manager sees all parcels and how many there are per status.
+   Auto-refresh every 5 seconds is SEP3-55 - it only needs to call LoadAsync(). *@
+
+<div class="d-flex align-items-center mb-3">
+    <h3 class="mb-0 me-auto">Parcel dashboard</h3>
+    <button class="btn btn-outline-secondary btn-sm" @onclick="LoadAsync" disabled="@loading">
+        Refresh
+    </button>
+</div>
+
+@if (errorMessage != null)
+{
+    <div class="alert alert-danger">@errorMessage</div>
+}
+
+@* Count per status *@
+<div class="row g-3 mb-4">
+    <div class="col">
+        <div class="card text-center">
+            <div class="card-body">
+                <div class="text-muted small">Total</div>
+                <div class="fs-3 fw-bold">@parcels.Count</div>
+            </div>
+        </div>
+    </div>
+    @foreach (var status in Statuses)
+    {
+        <div class="col">
+            <div class="card text-center">
+                <div class="card-body">
+                    <div class="small"><span class="badge @BadgeClass(status)">@Pretty(status)</span></div>
+                    <div class="fs-3 fw-bold">@CountFor(status)</div>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@* All parcels *@
+@if (loading && !loadedOnce)
+{
+    <p>Loading parcels...</p>
+}
+else if (parcels.Count == 0)
+{
+    <p>No parcels registered yet.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+        <tr>
+            <th>Id</th>
+            <th>Destination</th>
+            <th>Volume</th>
+            <th>Weight</th>
+            <th>Van</th>
+            <th>Status</th>
+            <th>Registered</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (var p in parcels)
+        {
+            <tr>
+                <td>@p.ParcelId</td>
+                <td>@p.Destination</td>
+                <td>@p.Volume</td>
+                <td>@p.Weight kg</td>
+                <td>@(p.VanId?.ToString() ?? "-")</td>
+                <td><span class="badge @BadgeClass(p.Status)">@Pretty(p.Status)</span></td>
+                <td>@FormatTime(p.TimeRegistered)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@if (lastUpdated != null)
+{
+    <p class="text-muted small">Last updated @lastUpdated.Value.ToString("HH:mm:ss")</p>
+}
+
+@code {
+    // Same order as ParcelStatusType in parcel.proto
+    private static readonly string[] Statuses = { "REGISTERED", "DELAYED", "DISPATCHED" };
+
+    private List<ParcelResponse> parcels = new();
+    private List<StatusCountResponse> statusCounts = new();
+    private bool loading;
+    private bool loadedOnce;
+    private string? errorMessage;
+    private DateTime? lastUpdated;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+    }
+
+    // Get all parcels and the counts from the server
+    private async Task LoadAsync()
+    {
+        loading = true;
+        try
+        {
+            var dashboard = await ParcelService.GetDashboardAsync();
+            parcels = dashboard.Parcels.OrderBy(p => p.ParcelId).ToList();
+            statusCounts = dashboard.StatusCounts;
+            errorMessage = null;
+            lastUpdated = DateTime.Now;
+            loadedOnce = true;
+        }
+        catch (Exception ex)
+        {
+            // Keep showing the old data so the page does not go blank
+            errorMessage = $"Could not load the dashboard: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    // A status the server does not send (no parcels with it) counts as 0
+    private int CountFor(string status)
+        => statusCounts.FirstOrDefault(c =>
+               string.Equals(c.Status, status, StringComparison.OrdinalIgnoreCase))?.Count ?? 0;
+
+    // "DISPATCHED" -> "Dispatched"
+    private static string Pretty(string status)
+        => string.IsNullOrEmpty(status)
+            ? status
+            : char.ToUpper(status[0]) + status[1..].ToLower();
+
+    private static string BadgeClass(string status) => (status ?? "").ToUpperInvariant() switch
+    {
+        "DISPATCHED" => "bg-success",
+        "DELAYED" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+
+    // Server sends ISO-8601 UTC, show it in local time
+    private static string FormatTime(string? time)
+        => DateTimeOffset.TryParse(time, out var t)
+            ? t.ToLocalTime().ToString("dd.MM.yyyy HH:mm")
+            : "-";
+}

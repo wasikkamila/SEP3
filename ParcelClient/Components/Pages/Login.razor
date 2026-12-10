@@ -50,9 +50,14 @@
             AuthProvider.SignIn(result.Username, result.Role);
             Nav.NavigateTo(result.Role == UserRole.Admin ? "/admin" : "/parcels");
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException ex) when (ex.StatusCode is null)
         {
             error = "Could not reach the server. Try again.";
+        }
+        catch (HttpRequestException ex)
+        {
+            // Server answered, but with an error (e.g. 404 wrong path, 500 data tier down)
+            error = $"Server error ({(int)ex.StatusCode!}). Check the Java server log.";
         }
         finally
         {

@@ -1,11 +1,19 @@
 ﻿@page "/admin"
 @attribute [Authorize(Roles = "Admin")]
-@inject ParcelClient.Services.IParcelService Service
-@using ParcelClient.Model
+@using ParcelClient.Services
+@inject HttpParcelService ParcelService
 
 <h3 class="mb-3">All parcels</h3>
 
-@if (parcels.Count == 0)
+@if (error != null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+else if (parcels == null)
+{
+    <p>Loading...</p>
+}
+else if (parcels.Count == 0)
 {
     <p>No parcels registered yet.</p>
 }
@@ -16,53 +24,59 @@ else
         <tr>
             <th>Id</th>
             <th>Destination</th>
-            <th>Size (cm)</th>
+            <th>Volume (m³)</th>
             <th>Weight</th>
+            <th>Van</th>
             <th>Status</th>
             <th>Registered</th>
-            <th></th>
         </tr>
         </thead>
         <tbody>
         @foreach (var p in parcels)
         {
             <tr>
-                <td>@p.Id</td>
+                <td>@p.ParcelId</td>
                 <td>@p.Destination</td>
-                <td>@p.Length x @p.Width x @p.Height</td>
+                <td>@p.Volume</td>
                 <td>@p.Weight kg</td>
+                <td>@(p.VanId?.ToString() ?? "-")</td>
                 <td><span class="badge @BadgeClass(p.Status)">@p.Status</span></td>
-                <td>@p.RegisteredAt.ToString("dd.MM.yyyy HH:mm")</td>
-                <td class="text-end">
-                    @if (p.Status != ParcelStatus.Dispatched)
-                    {
-                        <button class="btn btn-sm btn-success" @onclick="() => SetStatus(p.Id, ParcelStatus.Dispatched)">Dispatch</button>
-                        <button class="btn btn-sm btn-warning" @onclick="() => SetStatus(p.Id, ParcelStatus.Delayed)">Delay</button>
-                    }
-                </td>
+                <td>@FormatTime(p.TimeRegistered)</td>
             </tr>
         }
         </tbody>
     </table>
 }
+
+<button class="btn btn-outline-secondary" @onclick="LoadAsync">Refresh</button>
+
 @code {
-    private List<Parcel> parcels = new();
+    private List<ParcelResponse>? parcels;
+    private string? error;
 
-    protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
     {
-        parcels = await Service.GetAllAsync();
+        error = null;
+        try
+        {
+            parcels = await ParcelService.GetAllAsync();
+        }
+        catch (Exception ex)
+        {
+            error = $"Could not load parcels: {ex.Message}";
+        }
     }
 
-    private async Task SetStatus(string id, ParcelStatus status)
-    {
-        await Service.UpdateStatusAsync(id, status);
-        parcels = await Service.GetAllAsync();
-    }
+    private static string FormatTime(string? iso) =>
+        DateTime.TryParse(iso, out var t) ? t.ToLocalTime().ToString("dd.MM.yyyy HH:mm") : "-";
 
-    private static string BadgeClass(ParcelStatus status) => status switch
+    // Status comes from the server as the proto enum name, e.g. "REGISTERED".
+    private static string BadgeClass(string status) => status.ToUpperInvariant() switch
     {
-        ParcelStatus.Dispatched => "bg-success",
-        ParcelStatus.Delayed => "bg-warning text-dark",
+        "DISPATCHED" => "bg-success",
+        "DELAYED" => "bg-warning text-dark",
         _ => "bg-secondary"
     };
 }

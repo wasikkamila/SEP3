@@ -1,0 +1,163 @@
+﻿@page "/update-status"
+@attribute [Authorize(Roles = "Admin")]
+@using ParcelClient.Services
+@inject HttpParcelService ParcelService
+@rendermode InteractiveServer
+
+@* SEP3-51 / UC7: the dispatch manager finds a parcel and sets it to Dispatched or Delayed. *@
+
+<div style="max-width: 500px;">
+    <h3 class="mb-3">Update parcel status</h3>
+
+    <div class="input-group mb-3">
+        <input class="form-control" type="number" min="1"
+               @bind="searchId" @bind:event="oninput"
+               @onkeydown="OnSearchKeyDown"
+               placeholder="Parcel id" />
+        <button class="btn btn-secondary" @onclick="FindAsync"
+                disabled="@busy">
+            Search
+        </button>
+    </div>
+
+    @if (errorMessage != null)
+    {
+        <div class="alert alert-danger">@errorMessage</div>
+    }
+
+    @if (searched && parcel == null && errorMessage == null)
+    {
+        <div class="alert alert-warning">No parcel with id @lastSearchedId.</div>
+    }
+
+    @if (parcel != null)
+    {
+        <table class="table table-sm">
+            <tbody>
+                <tr><th>Id</th><td>@parcel.ParcelId</td></tr>
+                <tr><th>Destination</th><td>@parcel.Destination</td></tr>
+                <tr><th>Volume</th><td>@parcel.Volume</td></tr>
+                <tr><th>Weight</th><td>@parcel.Weight kg</td></tr>
+                <tr><th>Van</th><td>@(parcel.VanId?.ToString() ?? "-")</td></tr>
+                <tr>
+                    <th>Status</th>
+                    <td><span class="badge @BadgeClass(parcel.Status)">@Pretty(parcel.Status)</span></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="d-flex gap-2">
+            <button class="btn btn-success"
+                    @onclick='() => SetStatusAsync("DISPATCHED")'
+                    disabled="@(busy || Is(parcel.Status, "DISPATCHED"))">
+                Dispatched
+            </button>
+            <button class="btn btn-warning"
+                    @onclick='() => SetStatusAsync("DELAYED")'
+                    disabled="@(busy || Is(parcel.Status, "DELAYED"))">
+                Delayed
+            </button>
+        </div>
+    }
+
+    @if (successMessage != null)
+    {
+        <div class="alert alert-success mt-3">@successMessage</div>
+    }
+</div>
+
+@code {
+    private int? searchId;
+    private int? lastSearchedId;
+    private ParcelResponse? parcel;
+    private bool searched;
+    private bool busy;
+    private string? errorMessage;
+    private string? successMessage;
+
+    private async Task OnSearchKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await FindAsync();
+        }
+    }
+
+    // Look the parcel up on the server
+    private async Task FindAsync()
+    {
+        errorMessage = null;
+        successMessage = null;
+        parcel = null;
+        searched = false;
+
+        if (searchId is null or <= 0)
+        {
+            errorMessage = "Enter a valid parcel id.";
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            lastSearchedId = searchId;
+            parcel = await ParcelService.GetByIdAsync(searchId.Value);
+            searched = true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Could not search: {ex.Message}";
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    // Send the new status to the server
+    private async Task SetStatusAsync(string status)
+    {
+        if (parcel == null) return;
+
+        errorMessage = null;
+        successMessage = null;
+        busy = true;
+        try
+        {
+            var updated = await ParcelService.UpdateStatusAsync(parcel.ParcelId, status);
+            if (updated == null)
+            {
+                errorMessage = $"Parcel {parcel.ParcelId} no longer exists.";
+                parcel = null;
+                return;
+            }
+
+            parcel = updated;
+            successMessage = $"Parcel {updated.ParcelId} is now {Pretty(updated.Status)}.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private static bool Is(string status, string expected)
+        => string.Equals(status, expected, StringComparison.OrdinalIgnoreCase);
+
+    // "DISPATCHED" -> "Dispatched"
+    private static string Pretty(string status)
+        => string.IsNullOrEmpty(status)
+            ? status
+            : char.ToUpper(status[0]) + status[1..].ToLower();
+
+    private static string BadgeClass(string status) => (status ?? "").ToUpperInvariant() switch
+    {
+        "DISPATCHED" => "bg-success",
+        "DELAYED" => "bg-warning text-dark",
+        _ => "bg-secondary"
+    };
+}
