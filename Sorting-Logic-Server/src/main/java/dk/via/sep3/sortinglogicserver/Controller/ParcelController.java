@@ -5,14 +5,17 @@ import dk.via.sep3.grpc.*;
 import dk.via.sep3.sortinglogicserver.dto.ParcelRequest;
 import dk.via.sep3.sortinglogicserver.dto.ParcelResponse;
 import dk.via.sep3.sortinglogicserver.dto.UpdateParcelDto;
+import dk.via.sep3.sortinglogicserver.dto.UpdateStatusDto;
 import dk.via.sep3.sortinglogicserver.service.ParcelService;
 
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.util.Locale;
 
 @RestController
 public class ParcelController {
@@ -152,6 +155,38 @@ public class ParcelController {
     }
 
     return ResponseEntity.noContent().build();
+  }
+
+  @PutMapping("/parcels/{id}/status")
+  public ResponseEntity<?> updateStatus(
+      @PathVariable int id,
+      @Valid @RequestBody UpdateStatusDto request
+  )
+  {
+    ParcelStatusType status;
+    try{
+      status=ParcelStatusType.valueOf(request.status().trim().
+          toUpperCase(Locale.ROOT));
+    }
+    catch(IllegalArgumentException e)
+    {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid parcel status");
+    }
+
+    var grpcResponse=parcelService.updateStatus(id,status);
+    if (!grpcResponse.getSuccess()) {
+      return ResponseEntity.status(HttpStatus.CONFLICT)
+          .body(grpcResponse.getMessage());
+    }
+
+    if (!grpcResponse.hasParcel()) {
+      return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+          .body("Data service returned no parcel");
+    }
+
+    return ResponseEntity.ok(
+        toDto(grpcResponse.getParcel())
+    );
   }
 
 

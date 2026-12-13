@@ -1,10 +1,7 @@
 
 package dk.via.sep3.sortinglogicserver.service;
 
-import dk.via.sep3.grpc.DeleteParcelResponse;
-import dk.via.sep3.grpc.GetAvailableVansResponse;
-import dk.via.sep3.grpc.ParcelResponse;
-import dk.via.sep3.grpc.VanData;
+import dk.via.sep3.grpc.*;
 
 import dk.via.sep3.sortinglogicserver.dto.ParcelRequest;
 import dk.via.sep3.sortinglogicserver.dto.UpdateParcelDto;
@@ -170,6 +167,27 @@ public class ParcelService {
 
     return parcelGrpcClient.deleteParcel(parcelId);
   }
+  public ParcelResponse updateStatus(int parcelId, ParcelStatusType type){
+    //validate the parcel id first
+    if(parcelId<=0){
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,"Invalid parcel id"
+      );
+    }
+    // 2. Only DISPATCHED and DELAYED are allowed.
+    if (type != ParcelStatusType.DISPATCHED
+        && type != ParcelStatusType.DELAYED) {
+
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST,
+          "Only DISPATCHED or DELAYED statuses are allowed"
+      );
+    }
+    // 3. Send the valid status update to Tier 3.
+    return parcelGrpcClient.updateStatus(parcelId, type);
+    }
+
+  }
 
 
-}
+

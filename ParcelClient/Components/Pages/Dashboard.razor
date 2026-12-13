@@ -1,0 +1,153 @@
+﻿
+@page "/dashboard"
+@using ParcelClient.Services
+@inject HttpDashboardService DashboardService
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+
+<PageTitle>Dashboard</PageTitle>
+
+<h3>Parcel Dashboard</h3>
+
+<p class="text-muted">
+    Automatically refreshes every 5 seconds.
+</p>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger">
+        @errorMessage
+    </div>
+}
+
+@if (dashboard == null)
+{
+    <p>Waiting for dashboard data...</p>
+}
+else
+{
+    <div class="row mb-4">
+        @foreach (var status in dashboard.StatusCounts)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card">
+                    <div class="card-body">
+                        <h5>@status.Key</h5>
+                        <h2>@status.Value</h2>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <h4>All Parcels</h4>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Parcel ID</th>
+                <th>Destination</th>
+                <th>Weight</th>
+                <th>Volume</th>
+                <th>Status</th>
+                <th>Van ID</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var parcel in dashboard.Parcels)
+            {
+                <tr>
+                    <td>@parcel.ParcelId</td>
+                    <td>@parcel.Destination</td>
+                    <td>@parcel.Weight</td>
+                    <td>@parcel.Volume</td>
+                    <td>@parcel.Status</td>
+                    <td>@(parcel.VanId?.ToString() ?? "Not assigned")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <p class="text-muted">
+        Last updated: @lastUpdated
+    </p>
+}
+
+@code {
+    private DashboardResponse? dashboard;
+    private string errorMessage = "";
+    private string lastUpdated = "";
+
+    private PeriodicTimer? timer;
+    private Task? refreshTask;
+
+    private readonly CancellationTokenSource cancellationTokenSource = new();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadDashboardAsync();
+            StateHasChanged();
+
+            if (!cancellationTokenSource.IsCancellationRequested)
+            {
+                timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+                refreshTask = RefreshDashboardAsync();
+            }
+        }
+    }
+
+    private async Task LoadDashboardAsync()
+    {
+        try
+        {
+            dashboard = await DashboardService.GetDashboardAsync(
+                cancellationTokenSource.Token);
+
+            lastUpdated = DateTime.Now.ToString("HH:mm:ss");
+            errorMessage = "";
+        }
+        catch (OperationCanceledException)
+            when (cancellationTokenSource.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            errorMessage = "Unable to load dashboard: " + ex.Message;
+        }
+    }
+
+    private async Task RefreshDashboardAsync()
+    {
+        try
+        {
+            while (await timer!.WaitForNextTickAsync(
+                       cancellationTokenSource.Token))
+            {
+                await InvokeAsync(async () =>
+                {
+                    await LoadDashboardAsync();
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await cancellationTokenSource.CancelAsync();
+
+        timer?.Dispose();
+
+        if (refreshTask != null)
+        {
+            await refreshTask;
+        }
+
+        cancellationTokenSource.Dispose();
+    }
+}

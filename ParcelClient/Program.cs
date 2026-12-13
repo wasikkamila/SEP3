@@ -26,6 +26,14 @@ builder.Services.AddHttpClient<HttpVanService>(client =>
         ?? "http://localhost:8080/");
 });
 
+// Dashboard service (SEP3-55)
+builder.Services.AddHttpClient<HttpDashboardService>(client =>
+{
+    client.BaseAddress = new Uri(
+        builder.Configuration["ParcelApi:BaseUrl"]
+        ?? "http://localhost:8080/");
+});
+
 // ---- Authentication / authorization (SEP3-23, SEP3-24) ----
 builder.Services.AddAuthorizationCore();
 builder.Services.AddCascadingAuthenticationState();
