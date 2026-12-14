@@ -1,5 +1,6 @@
 ﻿
 @page "/dashboard"
+@attribute [Authorize(Roles = "Admin")]
 @using ParcelClient.Services
 @inject HttpDashboardService DashboardService
 @rendermode InteractiveServer

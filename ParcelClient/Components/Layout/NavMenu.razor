@@ -23,16 +23,46 @@
         <AuthorizeView Roles="Worker">
             <div class="nav-item px-3">
                 <NavLink class="nav-link" href="parcels">
-                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Parcels
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Parcels
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="search-parcel">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Search parcel
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="sort-parcel">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Sort parcel
                 </NavLink>
             </div>
         </AuthorizeView>
 
-        @* Admin only *@
+        @* Dispatch manager only *@
         <AuthorizeView Roles="Admin">
             <div class="nav-item px-3">
+                <NavLink class="nav-link" href="dashboard">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Dashboard
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
                 <NavLink class="nav-link" href="admin">
-                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Admin
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> All parcels
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="update-status">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Update status
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="manage-parcel">
+                    <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Manage parcels
+                </NavLink>
+            </div>
+            <div class="nav-item px-3">
+                <NavLink class="nav-link" href="search-parcel">
+                    <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Search parcel
                 </NavLink>
             </div>
         </AuthorizeView>
