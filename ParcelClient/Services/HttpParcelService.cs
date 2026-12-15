@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 
 namespace ParcelClient.Services;
@@ -34,6 +34,38 @@ public class HttpParcelService
             .ReadFromJsonAsync<ParcelResponse>()
             ?? throw new Exception(
                 "Empty response from server");
+    }
+
+    // Get every parcel (Admin page)
+    public async Task<List<ParcelResponse>> GetAllAsync()
+    {
+        return await httpClient.GetFromJsonAsync<List<ParcelResponse>>("parcels")
+               ?? new List<ParcelResponse>();
+    }
+
+    // Set a parcel's status ("DISPATCHED" or "DELAYED").
+    // Returns null when the parcel does not exist.
+    // NOTE: needs PUT /parcels/{id}/status on the Java server.
+    public async Task<ParcelResponse?> UpdateStatusAsync(int parcelId, string status)
+    {
+        HttpResponseMessage response =
+            await httpClient.PutAsJsonAsync(
+                $"parcels/{parcelId}/status",
+                new UpdateStatusRequest { Status = status });
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        if (!response.IsSuccessStatusCode)
+        {
+            string error = await response.Content.ReadAsStringAsync();
+            throw new HttpRequestException($"Status update failed: {error}");
+        }
+
+        return await response.Content.ReadFromJsonAsync<ParcelResponse>()
+               ?? throw new Exception("Empty response from server");
     }
 
     // Find a parcel using its ID
@@ -170,4 +202,10 @@ public class UpdateParcelRequest
     public string Destination { get; set; } = "";
 
     public int VanId { get; set; }
+}
+
+// Body for PUT /parcels/{id}/status
+public class UpdateStatusRequest
+{
+    public string Status { get; set; } = "";
 }

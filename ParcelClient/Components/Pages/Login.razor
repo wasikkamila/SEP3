@@ -48,7 +48,7 @@
             }
 
             AuthProvider.SignIn(result.Username, result.Role);
-            Nav.NavigateTo(result.Role == UserRole.Admin ? "/admin" : "/parcels");
+            Nav.NavigateTo(result.Role == UserRole.Admin ? "/dashboard" : "/parcels");
         }
         catch (HttpRequestException)
         {
