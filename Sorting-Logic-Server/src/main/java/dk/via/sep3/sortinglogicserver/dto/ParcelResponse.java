@@ -8,7 +8,7 @@ public record ParcelResponse(
     String destination,
     String status,
     String timeRegistered,
-    int vanId,
+    Integer vanId,
     int registeredByUserId
 ) {
 }
