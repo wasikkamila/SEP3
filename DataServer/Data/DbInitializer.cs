@@ -11,7 +11,8 @@ public static class DbInitializer
                 new Van { Destination = "Aarhus", Capacity = 5 },
                 new Van { Destination = "Copenhagen", Capacity = 7 },
                 new Van { Destination = "Odense", Capacity = 2},
-                new Van { Destination = "Aalborg", Capacity = 3});
+                new Van { Destination = "Aalborg", Capacity = 3},
+                new Van { Destination = "Copenhagen", Capacity = 4 });
             db.SaveChanges();
         }
 
@@ -30,6 +31,27 @@ public static class DbInitializer
                     Username = "DMLaus",
                     PasswordHash =
                         BCrypt.Net.BCrypt.HashPassword("LausPassword"),
+                    Role = Role.DispatchManager
+                },
+                new Employee
+                {
+                    Username = "WWSofie",
+                    PasswordHash =
+                        BCrypt.Net.BCrypt.HashPassword("SofiePassword"),
+                    Role = Role.WarehouseWorker
+                },
+                new Employee
+                {
+                    Username = "WWOliver",
+                    PasswordHash =
+                        BCrypt.Net.BCrypt.HashPassword("OliverPassword"),
+                    Role = Role.WarehouseWorker
+                },
+                new Employee
+                {
+                    Username = "DMMette",
+                    PasswordHash =
+                        BCrypt.Net.BCrypt.HashPassword("MettePassword"),
                     Role = Role.DispatchManager
                 });
             db.SaveChanges();
